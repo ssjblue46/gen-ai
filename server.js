@@ -5,7 +5,7 @@ const path = require("path");
 
 const { MemoryStore } = require("./lib/memory");
 const { InteractionLog } = require("./lib/logger");
-const { createMerchantService } = require("./lib/merchant");
+const { createMerchantService, parseModels } = require("./lib/merchant");
 
 const app = express();
 
@@ -17,7 +17,8 @@ const DATA_DIR = process.env.DATA_DIR || path.join(__dirname, "data");
 const service = createMerchantService({
     memory: new MemoryStore(path.join(DATA_DIR, "memory.json")),
     log: new InteractionLog(path.join(DATA_DIR, "interaction_log.jsonl")),
-    apiKey: GEMINI_API_KEY
+    apiKey: GEMINI_API_KEY,
+    models: parseModels(process.env.GEMINI_MODELS)
 });
 
 // ======================================================
@@ -53,6 +54,11 @@ app.get("/api/memory", (req, res) =>
     send(res, service.handleMemoryView(req.query.playerId, req.query.sessionId))
 );
 
+app.get("/api/health", (req, res) => {
+    const isAdmin = Boolean(ADMIN_KEY) && req.query.key === ADMIN_KEY;
+    send(res, service.getHealth(isAdmin));
+});
+
 // ======================================================
 // RESEARCHER-ONLY CSV EXPORT
 // The log contains participant messages, so it is protected:
@@ -76,4 +82,5 @@ app.get("/api/export.csv", (req, res) => {
 app.listen(PORT, () => {
     console.log(`Merchant NPC server running on port ${PORT}`);
     console.log(`Gemini configured: ${Boolean(GEMINI_API_KEY)}`);
+    console.log(`Gemini models: ${parseModels(process.env.GEMINI_MODELS).join(", ")}`);
 });
