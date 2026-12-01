@@ -795,6 +795,12 @@ async function talkToMerchant(playerMessage) {
         connectionStatus.textContent = "ONLINE";
 
         updateMerchantMoodFromText(reply);
+                // Deterministic mood from the negotiation result (keywords alone often miss it)
+        const negotiationMood = { accept: "happy", counter: "suspicious", lowball: "suspicious" }[data.negotiation];
+        if (negotiationMood) {
+            gameState.merchantMood = negotiationMood;
+            updateVisuals();
+        }
 
     } catch (error) {
         console.error(
